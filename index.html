@@ -360,6 +360,16 @@
     .manual-draft-actions{position:sticky;bottom:-14px;background:var(--card);display:flex;gap:8px;padding:8px 0;z-index:2}
     .manual-draft-actions .btn-primary{flex:1}
     .manual-draft-actions .btn:disabled{opacity:.42;cursor:not-allowed}
+
+    .job-results{max-height:230px;overflow:auto;display:grid;gap:6px;margin:6px 0}
+    .job-result{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--border);border-radius:11px;color:var(--text);padding:10px;font:inherit}
+    .job-result small,.work-week-row small{display:block;color:var(--muted);font-size:.77rem;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+    .work-week-row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid var(--border);padding:10px 0;font-size:.85rem}
+    .work-week-row button{padding:7px;min-width:0}
+    .work-preview{background:var(--card2);border-radius:12px;padding:12px;font-size:.85rem;line-height:1.5;margin:10px 0}
+    .work-actions{display:grid;gap:8px}
+    .work-actions .btn{width:100%}
+    .work-note{font-size:.78rem;color:var(--muted);line-height:1.45;margin:8px 0}
   </style>
 </head>
 <body>
@@ -384,6 +394,7 @@
             <div class="stat-label" id="homeDayType">—</div>
           </div>
         </div>
+        <div class="stat-label" id="homeRequirement" style="margin-top:8px"></div>
         <div class="progress-wrap">
           <div class="progress-bar"><div class="progress-fill" id="homeProgress" style="width:0%"></div></div>
         </div>
@@ -494,7 +505,7 @@
           <div class="form-group"><label>Altezza (cm)</label><input type="number" id="profHeight" /></div>
           <div class="form-group"><label>Peso (kg)</label><input type="number" id="profWeight" step="0.1" /></div>
         </div>
-        <div class="form-group"><label>Attività fisica</label>
+        <div class="form-group"><label>Attività fisica nei giorni senza lavoro</label>
           <select id="profActivity">
             <option value="1.2">Sedentario</option>
             <option value="1.375">Leggero</option>
@@ -511,6 +522,7 @@
           </select>
         </div>
         <button class="btn btn-primary" onclick="saveProfile()">Salva e ricalcola</button>
+        <div class="work-note">Il profilo aggiorna la stima di mantenimento; non modifica automaticamente il tuo obiettivo alimentare.</div>
         <div style="margin-top:12px;font-size:0.9rem;color:var(--muted)" id="calcResult"></div>
       </div>
 
@@ -534,13 +546,34 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Giorni lavorativi</div>
+        <div class="card-title">Lavoro e turni settimanali</div>
+        <div class="work-note">Tocca i giorni lavorativi. Imposta un turno diverso per ogni giorno o copialo su tutti quelli selezionati.</div>
         <div class="grid3" id="workDaysGrid"></div>
-        <div class="form-group" style="margin-top:10px">
-          <label>Calorie extra per giorno di lavoro</label>
-          <input type="number" id="workExtraKcal" value="300" />
+        <div id="workWeekSummary" style="margin-top:10px"></div>
+        <div id="workEditor" style="margin-top:14px">
+          <div class="form-group"><label for="workEditDay">Giorno da configurare</label><select id="workEditDay" onchange="setShiftDay(+this.value)"></select></div>
+          <div class="form-group"><label for="jobSearch">Cerca il tuo lavoro</label><input id="jobSearch" type="search" placeholder="Es. filettatore, muratore, impiegato" oninput="showJobMatches()" autocomplete="off"/><div class="stat-label" id="jobCatalogCount"></div></div>
+          <div class="job-results" id="jobResults"></div>
+          <button class="btn btn-secondary btn-sm" onclick="chooseCustomJob()">Usa nome personalizzato</button>
+          <div class="work-note">Professione selezionata: <strong id="jobChosen"></strong></div>
+          <div class="grid2"><div class="form-group"><label for="workHours">Ore del turno</label><input type="number" id="workHours" min="0.25" max="24" step="0.25" oninput="updateWorkPreview()"/></div><div class="form-group"><label for="workBreak">Ore di pausa (incluse)</label><input type="number" id="workBreak" min="0" max="23.75" step="0.25" oninput="updateWorkPreview()"/></div></div>
+          <div class="form-group"><label for="workIntensity">Intensità media delle ore attive</label><select id="workIntensity" onchange="updateWorkPreview()"><option value="auto">Suggerita dalla professione</option><option value="sitting">Sedentaria</option><option value="light">Leggera</option><option value="moderate">Moderata</option><option value="high">Intensa</option><option value="very">Molto intensa</option></select></div>
+          <div class="work-preview" id="workPreview" aria-live="polite"></div>
+          <div class="work-actions"><button class="btn btn-primary" onclick="saveShift()">Salva turno per questo giorno</button><button class="btn btn-secondary" onclick="saveShift(true)">Copia sui giorni lavorativi selezionati</button></div>
         </div>
-        <button class="btn btn-secondary" style="width:100%" onclick="saveWorkDays()">Salva giorni lavoro</button>
+        <div class="form-group" style="margin-top:14px"><label for="workExtraKcal">Extra manuale nei giorni senza turno configurato (kcal)</label><input type="number" id="workExtraKcal" min="0" max="10000" value="300"/></div>
+        <div class="form-group"><label for="workTargetMode">Obiettivo alimentare</label><select id="workTargetMode"><option value="legacy">Impostazione precedente (extra manuale)</option><option value="fixed">Mantieni l'obiettivo impostato</option><option value="add">Aggiungi esplicitamente l'extra dei turni all'obiettivo</option></select></div>
+        <button class="btn btn-secondary" style="width:100%" onclick="saveWorkSettings()">Salva impostazioni lavoro</button>
+        <div class="work-note">Stima orientativa, non misurazione. Non sommare calorie totali del turno al fabbisogno: include già il consumo di riposo. L'intensità va riferita alla media del turno, non ai momenti di massimo sforzo.</div>
+        <div class="work-note">This service uses the ESCO classification of the European Commission. Catalogo adattato. <a style="color:var(--turquoise)" href="FONTI_LAVORI.txt">Fonti e metodo</a></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fabbisogno giornaliero</div>
+        <div class="form-group"><label for="requirementMode">Metodo</label><select id="requirementMode" onchange="document.getElementById('manualRequirement').disabled=this.value!=='manual'"><option value="auto">Stima automatica (profilo + turno)</option><option value="manual">Inserimento manuale</option></select></div>
+        <div class="form-group"><label for="manualRequirement">Fabbisogno totale manuale (kcal/giorno)</label><input id="manualRequirement" type="number" min="1" max="20000" step="1" placeholder="Es. da una valutazione professionale"/></div>
+        <div class="work-note">Il valore manuale comprende già il lavoro, perciò non viene aggiunto un altro extra. È distinto dalle calorie-obiettivo del diario.</div>
+        <button class="btn btn-primary" onclick="saveRequirement()">Salva fabbisogno</button>
+        <div class="work-preview" id="requirementResult" aria-live="polite"></div>
       </div>
 
       <div class="card">
@@ -623,6 +656,8 @@
   <script src="catalogo.js"></script>
   <script src="world-meta.js"></script>
   <script src="local-foods.js"></script>
+  <script src="jobs-catalog.js"></script>
+  <script src="jobs-work.js"></script>
   <script>
     // ===================== DATABASE ALIMENTI =====================
     const FOODS = [
@@ -687,6 +722,10 @@
       targets: { kcal: 2300, protein: 150, carbs: 250, fat: 70 },
       workDays: [0,1,3], // indices 0=Lun ...
       workExtra: 300,
+      workShifts: {},
+      requirementMode: "auto",
+      manualRequirement: null,
+      workTargetMode: "legacy",
       mealCount: 5,
       budget: 60,
       spent: 0,
@@ -735,23 +774,9 @@
       return 10*p.weight + 6.25*p.height - 5*p.age - 161;
     }
     function calcTDEE() {
-      return Math.round(calcBMR() * state.profile.activity);
+      return dailyRequirement();
     }
-    function suggestTargets() {
-      let tdee = calcTDEE();
-      let kcal = tdee;
-      if (state.profile.goal === 'lose') kcal = tdee - 400;
-      if (state.profile.goal === 'gain') kcal = tdee + 300;
-      const protein = Math.round(state.profile.weight * 2.0);
-      const fat = Math.round((kcal * 0.25) / 9);
-      const carbs = Math.round((kcal - protein*4 - fat*9) / 4);
-      return { kcal: Math.max(1200, kcal), protein, carbs: Math.max(50, carbs), fat: Math.max(30, fat) };
-    }
-    function todayTargetKcal() {
-      let base = state.targets.kcal;
-      if (isWorkDay()) base += state.workExtra;
-      return base;
-    }
+    function todayTargetKcal() { return dayTargetKcal(); }
 
     // ===================== UI HELPERS =====================
     function toast(msg) {
@@ -796,6 +821,8 @@
       const target = todayTargetKcal();
       document.getElementById('homeTarget').textContent = target + ' kcal';
       document.getElementById('homeDayType').textContent = isWorkDay() ? 'Giorno di lavoro' : 'Giorno di riposo';
+      const req=dailyRequirement(), work=dailyWorkEstimate();
+      document.getElementById('homeRequirement').textContent=req===null?'Fabbisogno automatico non disponibile':(state.requirementMode==='manual'?'Fabbisogno impostato: ':'Fabbisogno stimato: ')+req+' kcal'+(work?' · turno ≈ '+work.gross+' kcal totali':'');
 
       const diary = state.diary[todayStr()] || [];
       let eaten = { kcal:0, p:0, c:0, f:0 };
@@ -865,7 +892,7 @@
       if(!cheapProtein.length||!carbs.length||!veggies.length||!fats.length||!fruits.length|| (activeRestrictions()&&[cheapProtein,carbs,veggies,fruits].some(x=>x.length<2))){toast('Non ci sono abbastanza alternative per un menu vario. Verifica le restrizioni.');return false;}
 
       for (let d = 0; d < 7; d++) {
-        const targetK = state.targets.kcal + (state.workDays.includes(d) ? state.workExtra : 0);
+        const targetK = dayTargetKcal(d);
         const perMeal = Math.round(targetK / state.mealCount);
         const meals = [];
         for (let m = 0; m < state.mealCount; m++) {
@@ -961,7 +988,7 @@
       if (meals.length === 0) {
         html = '<div class="empty">Nessun menu. Premi "Genera menu settimana".</div>';
       } else {
-        const target = state.targets.kcal + (state.workDays.includes(idx) ? state.workExtra : 0);
+        const target = dayTargetKcal(idx);
         let dayK=0, dayP=0, dayC=0, dayF=0;
         meals.forEach(m => {
           dayK += m.totalKcal||0; dayP += m.totalP||0; dayC += m.totalC||0; dayF += m.totalF||0;
@@ -1205,24 +1232,9 @@
       document.getElementById('setCarb').value = state.targets.carbs;
       document.getElementById('setFat').value = state.targets.fat;
       document.getElementById('setBudget').value = state.budget;
-      document.getElementById('workExtraKcal').value = state.workExtra;
+      renderWorkSettings();
       document.getElementById('meals3').classList.toggle('active', state.mealCount===3);
       document.getElementById('meals5').classList.toggle('active', state.mealCount===5);
-
-      // work days
-      const grid = document.getElementById('workDaysGrid');
-      grid.innerHTML = '';
-      DAY_NAMES.forEach((n,i) => {
-        const d = document.createElement('div');
-        d.className = 'day-chip' + (state.workDays.includes(i)?' active work':'');
-        d.textContent = n.slice(0,3);
-        d.onclick = () => {
-          if (state.workDays.includes(i)) state.workDays = state.workDays.filter(x=>x!==i);
-          else state.workDays.push(i);
-          d.classList.toggle('active'); d.classList.toggle('work');
-        };
-        grid.appendChild(d);
-      });
 
       // pantry
       let ph = '';
@@ -1242,18 +1254,11 @@
       document.getElementById('weightHistory').innerHTML = wh || 'Nessun peso registrato';
     }
     function saveProfile() {
-      state.profile.age = +document.getElementById('profAge').value;
-      state.profile.sex = document.getElementById('profSex').value;
-      state.profile.height = +document.getElementById('profHeight').value;
-      state.profile.weight = +document.getElementById('profWeight').value;
-      state.profile.activity = +document.getElementById('profActivity').value;
-      state.profile.goal = document.getElementById('profGoal').value;
-      const sug = suggestTargets();
-      state.targets = sug;
-      document.getElementById('calcResult').innerHTML = 'BMR: ' + Math.round(calcBMR()) + ' kcal · TDEE: ' + calcTDEE() + ' kcal<br>Consigliati: ' + sug.kcal + ' kcal · P ' + sug.protein + 'g · C ' + sug.carbs + 'g · G ' + sug.fat + 'g';
-      save();
-      toast('Profilo salvato');
-      renderAltro();
+      const p={age:+document.getElementById('profAge').value, sex:document.getElementById('profSex').value,
+      height:+document.getElementById('profHeight').value,weight:+document.getElementById('profWeight').value,
+      activity:+document.getElementById('profActivity').value,goal:document.getElementById('profGoal').value};
+      if(!validProfile(p))return toast('Verifica età adulta, altezza, peso e attività');
+      state.profile=p;save();toast('Profilo e stima aggiornati');renderAltro();
     }
     function saveMacros() {
       state.targets.kcal = +document.getElementById('setKcal').value;
@@ -1262,11 +1267,6 @@
       state.targets.fat = +document.getElementById('setFat').value;
       save();
       toast('Macro salvati');
-    }
-    function saveWorkDays() {
-      state.workExtra = +document.getElementById('workExtraKcal').value || 0;
-      save();
-      toast('Giorni di lavoro salvati');
     }
     function setMealCount(n) {
       state.mealCount = n;
@@ -1674,7 +1674,10 @@ function processAI(raw){
  if(/^(mostra|elenca|quali sono|vedi).*(intolleranze|allergie|restrizioni)/.test(t))return addBotMsg(activeRestrictions()?'Restrizioni salvate: '+restrictionNames().join(', ')+'. Modificale in Altro.':'Non ci sono restrizioni salvate. Puoi indicarle in Altro.');
  if(/^(imposta|aggiungi|registra|salva).*(intolleranza|allergia|restrizione)/.test(t))return addBotMsg('Apri Altro > Allergie, intolleranze e altre esigenze. Seleziona le restrizioni già note e salvale; puoi aggiungere anche una voce personalizzata.');
 
- if(/fabbisogno|metabolismo|tdee/.test(t))return addBotMsg('Metabolismo basale stimato: '+Math.round(calcBMR())+' kcal. Fabbisogno stimato: '+calcTDEE()+' kcal.');
+ if(/fabbisogno|metabolismo|tdee|calorie.*lavoro|lavoro.*calorie/.test(t)){
+ const req=dailyRequirement(),w=dailyWorkEstimate();
+ return addBotMsg((req===null?'Stima non disponibile: verifica il profilo adulto.':(state.requirementMode==='manual'?'Fabbisogno inserito manualmente: ':'Fabbisogno stimato oggi: ')+req+' kcal.')+(w?' Turno configurato: circa '+w.gross+' kcal totali, di cui '+w.extra+' extra rispetto a una giornata senza lavoro.':' Nessun turno dettagliato per oggi.')+' È una stima orientativa, non un obiettivo alimentare. Modifica lavoro, ore e intensità in Altro.');
+ }
  if(/annulla ultimo|annulla l ultimo/.test(t)){
   const c=state.aiMealContext;if(!c)return addBotMsg('Nessuna registrazione recente da annullare.');
   let entries=state.diary[c.key]||[];for(const id of [...c.lastIds].reverse()){let i=-1;for(let j=entries.length-1;j>=0;j--){if(entries[j].meal===c.meal&&entries[j].foodId===id){i=j;break;}}if(i>=0)entries.splice(i,1)}
@@ -1892,10 +1895,7 @@ async function suggestWorldFoods(q){
     function init() {
       load();
       document.getElementById('catalogCount').textContent=catalogTotal().toLocaleString('it-IT')+' alimenti e prodotti · catalogo mondiale';
-      if (!state.targets.kcal) {
-        const sug = suggestTargets();
-        state.targets = sug;
-      }
+      if (!state.targets.kcal) state.targets.kcal=2300;
       // register SW
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(()=>{});

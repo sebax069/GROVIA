@@ -1,6 +1,6 @@
-const CACHE_NAME='grovia-v8-mondo-5mb';
+const CACHE_NAME='grovia-v9-lavori';
 const WORLD_CACHE='grovia-world-v2';
-const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./catalogo.js','./local-foods.js','./world-meta.js','./world-worker.js'];
+const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./catalogo.js','./local-foods.js','./world-meta.js','./world-worker.js','./jobs-catalog.js','./jobs-work.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('grovia-')&&k!==CACHE_NAME&&k!==WORLD_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
