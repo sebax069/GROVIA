@@ -1,0 +1,113 @@
+GROVIA – Istruzioni complete (solo iPhone)
+
+========================================
+1. COSA CONTIENE QUESTO ZIP
+========================================
+- index.html          → tutta l’applicazione
+- manifest.json       → per installazione PWA
+- sw.js               → service worker (funziona offline)
+- icon-192.png
+- icon-512.png
+- ISTRUZIONI.txt      → questo file
+
+========================================
+2. CARICARE SU GITHUB (da iPhone)
+========================================
+1. Apri Safari e vai su github.com
+2. Accedi al tuo account
+3. Apri il repository “Grovian” (o creane uno nuovo pubblico chiamato Grovian)
+4. Tocca “Add file” → “Upload files”
+5. Scegli TUTTI i file di questo ZIP (index.html, manifest.json, sw.js, le due icone)
+6. Se esistono già file con lo stesso nome, verranno sostituiti
+7. Scrivi un messaggio tipo “GROVIA completa” e premi “Commit changes”
+
+========================================
+3. ATTIVARE GITHUB PAGES
+========================================
+1. Nel repository tocca “Settings” (ingranaggio)
+2. Nella colonna sinistra scorri fino a “Pages”
+3. In “Source” scegli “Deploy from a branch”
+4. Branch: main (o master)
+5. Cartella: / (root)
+6. Premi Save
+7. Aspetta 1-2 minuti
+8. Torna su Pages: vedrai un link tipo:
+   https://TUONOME.github.io/Grovian/
+
+========================================
+4. INSTALLARE SU IPHONE
+========================================
+1. Apri Safari (obbligatorio, non Chrome)
+2. Vai all’indirizzo GitHub Pages che hai appena ottenuto
+3. Tocca il pulsante Condividi (quadrato con freccia in su)
+4. Scorri e tocca “Aggiungi a Home”
+5. Conferma il nome GROVIA
+6. L’icona apparirà sulla Home come un’app vera
+
+========================================
+5. PRIMO UTILIZZO
+========================================
+1. Vai su “Altro” (ingranaggio)
+2. Compila il profilo (età, sesso, altezza, peso, attività, obiettivo)
+3. Premi “Salva e ricalcola” → GROVIA calcola BMR, TDEE e macro consigliati
+4. Imposta i giorni di lavoro toccando i giorni e le calorie extra
+5. Scegli 3 o 5 pasti
+6. Imposta il budget settimanale (es. 60 €)
+7. Vai su “Menu” e premi “Genera menu settimana”
+8. Vai su “Spesa” per vedere la lista automatica
+
+========================================
+6. ASSISTENTE AI (pulsante ✦ in basso a destra)
+========================================
+È un assistente locale intelligente (funziona offline).
+Esempi di frasi che capisce:
+
+- “Ho mangiato 200 g di yogurt e 40 g di avena”
+- “Quante calorie mi restano?”
+- “Ho 60 euro per questa settimana”
+- “Creami un menu da 2300 kcal con 150 g di proteine”
+- “Ho già pasta e uova in dispensa”
+- “Ho speso 18 euro”
+- “Cosa devo ancora comprare?”
+- “Come sono messo questa settimana?”
+- “Lavoro lunedì, martedì e giovedì”
+- “Voglio 5 pasti al giorno”
+
+Per un’AI vera tipo ChatGPT serve un backend esterno (vedi punto 8).
+
+========================================
+7. FUNZIONI PRINCIPALI PRESENTI
+========================================
+✓ Profilo + BMR / TDEE / macro automatici
+✓ Giorni lavorativi individuali + calorie extra
+✓ 3 o 5 pasti
+✓ Menu settimanale automatico (rispetta calorie e proteine)
+✓ Lista della spesa con somma quantità e costi stimati
+✓ Dispensa (sottrae dalla lista ciò che hai già)
+✓ Budget settimanale + residuo
+✓ Diario alimentare separato dal menu
+✓ Assistente che aggiorna diario, budget, dispensa, menu
+✓ Peso e storico
+✓ Backup / ripristino / cancellazione dati
+✓ PWA installabile + offline
+✓ Interfaccia italiana, colori viola/turchese/verde/arancione
+
+========================================
+8. COLLEGARE UN’AI VERA (opzionale)
+========================================
+Per avere risposte complete tipo ChatGPT:
+1. Crea un account su OpenAI / Groq / Anthropic e genera una chiave API
+2. Serve un piccolo backend (Cloudflare Workers è gratuito e semplice)
+3. Il frontend non deve mai contenere la chiave
+4. Se vuoi, in un secondo momento posso darti il codice del Worker e come collegarlo
+
+========================================
+9. NOTE IMPORTANTI
+========================================
+- I prezzi degli alimenti sono stime medie italiane; puoi modificarli in futuro
+- Il generatore di menu è euristico (non un solutore matematico completo):
+  rispetta calorie e proteine in modo ragionevole e preferisce alimenti economici
+- I dati restano sul tuo iPhone (localStorage). Fai backup periodici da “Altro”
+- Se svuoti i dati di Safari, perdi i dati dell’app (per questo c’è l’export)
+
+Buon utilizzo di GROVIA!
