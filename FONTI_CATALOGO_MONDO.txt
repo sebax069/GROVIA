@@ -1,0 +1,20 @@
+GROVIA — FONTI E LICENZE DEL CATALOGO MONDIALE
+1.029.834 voci complessive: 8.486 voci del catalogo originario (USDA SR28 + voci locali), 421.348 referenze USDA FDC Branded e 600.000 referenze Open Food Facts. I prodotti commerciali sono deduplicati per codice a barre normalizzato tra le due fonti (eventuali prodotti senza codice in USDA sono deduplicati per nome e marca). I record sono replicati nei diversi blocchi di ricerca ma conteggiati una sola volta. Versioni diverse, marche, formati e ricette sono referenze distinte. Alcune referenze generiche e commerciali possono descrivere tipologie di alimento molto simili.
+
+USDA FoodData Central — Global Branded Food Products Database, release ottobre 2026.
+U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center.
+https://fdc.nal.usda.gov/
+https://fdc.nal.usda.gov/download-datasets/
+https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip
+Licenza CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Dati pubblici: descrizione, marca, GTIN/UPC, energia, proteine, carboidrati e grassi per 100 g e porzione ove disponibile.
+
+Open Food Facts — database di prodotti alimentari, contributori Open Food Facts.
+https://world.openfoodfacts.org/
+Snapshot: https://huggingface.co/datasets/openfoodfacts/product-database/tree/a160cff5a2a921b4217135189f9a09d2038795d8
+Licenza Open Database License (ODbL) v1.0, attribuzione e condivisione allo stesso modo.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://world.openfoodfacts.org/terms-of-use
+Il catalogo derivato dei prodotti commerciali (file mondo-*.ndjson.gz e world-meta.js) è reso disponibile sotto ODbL 1.0, inclusi i dati selezionati, normalizzati e combinati con USDA CC0; ogni record contiene l'identificativo sorgente con prefisso fdc_ o off_. I blocchi compressi sono dati in formato aperto e leggibile (gzip + NDJSON), senza DRM. I prodotti possono essere ridistribuiti nel rispetto delle licenze e delle attribuzioni. Nessuna immagine di prodotto è stata importata.
+Schema di ogni riga: [id, nome, marca, GTIN/UPC, kcal per 100 g/ml, proteine g per 100 g/ml, carboidrati g per 100 g/ml, grassi g per 100 g/ml, porzione in g/ml]. Alcune bevande riportano valori per 100 ml: per maggiore precisione controlla l'etichetta. I valori sono quelli riportati dalle fonti (o convertiti da kJ a kcal quando necessario), non verificati singolarmente da GROVIA; esclusi record senza i quattro macronutrienti/energia richiesti o con valori palesemente fuori intervallo. La porzione predefinita è 100 se non c'è una porzione utilizzabile. I prezzi dei prodotti commerciali non sono forniti dalle fonti, eventuali prezzi usati dalla app sono stime generiche, non prezzi di vendita verificati.
+I dati non includono ingredienti completi e tracce; non usare il catalogo per decidere se un prodotto è sicuro in caso di allergia.
