@@ -371,7 +371,20 @@
     .work-actions .btn{width:100%}
     [hidden]{display:none!important}
     .work-note{font-size:.78rem;color:var(--muted);line-height:1.45;margin:8px 0}
-  </style>
+  
+    #shopWizard[hidden]{display:none}
+    .shop-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .shop-tool{display:flex;align-items:center;gap:7px;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:11px;background:var(--card2);font-size:.82rem;color:var(--text);margin:0}
+    .shop-tool input{width:18px;height:18px;flex-shrink:0;accent-color:var(--turquoise)}
+    .shop-highlight{border-color:rgba(20,184,166,.4);background:linear-gradient(145deg,rgba(20,184,166,.10),var(--card))}
+    .shop-total{font-weight:800;font-size:2rem;color:var(--turquoise);margin:8px 0 2px}
+    .shop-nutrition{margin:14px 0 6px;gap:5px;text-align:center}
+    .shop-nutrition small{display:block;color:var(--muted);font-size:.68rem}
+    .shop-nutrition b{font-size:.95rem}
+    .shop-day{margin-top:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:.85rem}
+    #shopSummary details{margin-top:12px}
+    #shopSummary summary,#shopComparison summary{cursor:pointer;font-size:.88rem;color:var(--text)}
+</style>
 </head>
 <body>
   <div class="app">
@@ -454,6 +467,22 @@
     <!-- SPESA -->
     <div class="screen" id="screen-spesa">
       <div class="section-title">Lista della spesa</div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="shopOpen()">＋ Aggiungi spesa · 7 giorni</button>
+      <div class="card" id="shopWizard" hidden>
+        <h3 style="margin-bottom:12px">Crea la tua spesa settimanale</h3>
+        <div class="form-group"><label for="shopBudgetInput">Budget massimo per 7 giorni (€)</label><input id="shopBudgetInput" type="number" min="1" step="0.5" inputmode="decimal"></div>
+        <div class="form-group"><label for="shopStoreInput">Dove fai la spesa?</label><select id="shopStoreInput"></select></div>
+        <div class="form-group"><label>Con cosa cucini? Seleziona tutti gli strumenti disponibili.</label><div id="shopToolOptions" class="shop-tools"></div></div>
+        <div class="form-group"><label for="shopPreferred">Cosa cucini o mangi di solito? (facoltativo)</label><input id="shopPreferred" placeholder="Es. pasta, pollo, riso, legumi"></div>
+        <div class="form-group"><label for="shopAvoid">Alimenti da evitare (facoltativo)</label><input id="shopAvoid" placeholder="Es. tonno, funghi"></div>
+        <label class="shop-tool" style="margin:7px 0"><input type="checkbox" id="shopUsePantry" checked> Usa alimenti già in dispensa</label>
+        <label class="shop-tool" style="margin:7px 0"><input type="checkbox" id="shopNewWeek"> Nuova settimana: azzera il conteggio speso precedente</label>
+        <p class="stat-label" style="margin:10px 0">Il menu usa i tuoi obiettivi e i giorni lavorativi già impostati. I prezzi delle confezioni sono stimati automaticamente; non devi inserire un listino. Le restrizioni salvate vengono considerate. Controlla ingredienti, tracce, prezzi e disponibilità in negozio.</p>
+        <button class="btn btn-primary" style="width:100%" onclick="shopGenerate()">Genera spesa e menu</button>
+        <p id="shopPlanStatus" role="status" style="font-size:.85rem;line-height:1.5;margin:8px 0"></p>
+        <button class="btn btn-ghost btn-sm" style="width:100%" onclick="document.getElementById('shopWizard').hidden=true">Annulla</button>
+      </div>
+      <div id="shopSummary"></div><div id="shopComparison"></div>
       <div class="card">
         <div class="row">
           <div>
@@ -461,7 +490,7 @@
             <div style="font-weight:700;font-size:1.2rem" id="spesaBudget">0 €</div>
           </div>
           <div style="text-align:right">
-            <div class="stat-label">Previsto</div>
+            <div class="stat-label">Totale stimato</div>
             <div style="font-weight:700;font-size:1.2rem" id="spesaPrevisto">0 €</div>
           </div>
         </div>
@@ -470,7 +499,7 @@
         </div>
       </div>
       <div id="shoppingRestrictionNotice"></div><div id="shoppingList"></div>
-      <button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="rebuildShoppingList()">Aggiorna lista da menu</button>
+      <button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="rebuildShoppingList();renderSpesa()">Aggiorna lista da menu</button>
     </div>
 
     <!-- DIARIO -->
@@ -674,6 +703,7 @@
   <script src="jobs-catalog.js"></script>
   <script src="jobs-work.js?v=11"></script>
   <script src="extra-activities.js?v=11"></script>
+  <script src="shopping-planner.js?v=12"></script>
   <script>
     // ===================== DATABASE ALIMENTI =====================
     const FOODS = [
@@ -1023,6 +1053,7 @@
 
     // ===================== SHOPPING =====================
     function rebuildShoppingList() {
+      if(state.shopPlan){shopRebuild();return;}
       const needed = {}; // foodId -> grams
       for (let d=0; d<7; d++) {
         (state.menu[d]||[]).forEach(m => {
@@ -1065,36 +1096,39 @@
       document.getElementById("shoppingRestrictionNotice").innerHTML=restrictionBanner();
       document.getElementById('spesaBudget').textContent = state.budget + ' €';
       const pred = state.shopping.reduce((s,i)=>s + (i.checked?0:i.cost), 0);
-      document.getElementById('spesaPrevisto').textContent = pred.toFixed(1) + ' €';
-      const pct = Math.min(100, (pred / Math.max(1,state.budget))*100);
+      const total = pred + (Number(state.spent)||0);
+      document.getElementById('spesaPrevisto').textContent = total.toFixed(2) + ' €';
+      const pct = Math.min(100, (total / Math.max(1,state.budget))*100);
       document.getElementById('spesaProgress').style.width = pct + '%';
+      shopRender();
       let html = '';
       if (state.shopping.length === 0) html = '<div class="empty">Genera prima un menu per creare la lista.</div>';
       else {
         state.shopping.forEach((item, idx) => {
           html += '<div class="list-item' + (item.checked?' checked':'') + '">';
-          html += '<div class="check' + (item.checked?' on':'') + '" onclick="toggleShop('+idx+')"></div>';
-          html += '<div style="flex:1"><div style="font-weight:600">' + item.name + '</div>';
-          html += '<div style="font-size:0.8rem;color:var(--muted)">Da comprare: ' + item.displayQty + ' ' + item.unit;
+          html += '<div class="check' + (item.checked?' on':'') + '" onclick="toggleShop('+idx+')" role="checkbox" aria-checked="'+!!item.checked+'"></div>';
+          html += '<div style="flex:1;min-width:0"><div style="font-weight:600">' + htmlSafe(item.name) + '</div>';
+          html += '<div style="font-size:0.8rem;color:var(--muted)">'+(item.planned?'Per i pasti: '+shopGrams(item.needed)+' · '+item.kcal.toLocaleString('it-IT')+' kcal<br>Da comprare: '+(item.unknown?'prezzo non disponibile':item.displayQty?item.displayQty+' × '+htmlSafe(item.packLabel)+' · '+shopGrams(item.toBuy)+' edibili':'già in dispensa'):'Da comprare: '+item.displayQty+' '+item.unit);
           if (item.have>0) html += ' (già in dispensa: ' + Math.round(item.have) + 'g)';
           html += '</div>'+restrictionHtml(foodById(item.foodId))+'</div>';
-          html += '<div style="font-weight:700">' + item.cost.toFixed(2) + ' €</div></div>';
+          html += '<div style="font-weight:700;white-space:nowrap">' + (item.unknown?'—':item.cost.toFixed(2) + ' €') + '</div></div>';
         });
       }
       document.getElementById('shoppingList').innerHTML = html;
     }
     function toggleShop(idx) {
-      state.shopping[idx].checked = !state.shopping[idx].checked;
-      if (state.shopping[idx].checked) {
-        // add to pantry
-        const it = state.shopping[idx];
-        state.pantry[it.foodId] = state.pantry[it.foodId] || { qty:0, unit: it.unit };
-        state.pantry[it.foodId].qty += it.toBuy;
-        state.spent += it.cost;
+      const it=state.shopping[idx];if(!it||it.unknown||it.toBuy<=0)return;
+      if(!it.checked&&state.shopPlan&&Number(state.spent)+it.cost>Number(state.budget)+.001){toast('Il budget stimato sarebbe superato');return;}
+      if(it.checked){
+        state.pantry[it.foodId]=state.pantry[it.foodId]||{qty:0};
+        state.pantry[it.foodId].qty=Math.max(0,Number(state.pantry[it.foodId].qty||0)-it.toBuy);
+        state.spent=Math.max(0,Math.round((Number(state.spent)-it.cost)*100)/100);
+      }else{
+        state.pantry[it.foodId]=state.pantry[it.foodId]||{qty:0,unit:'g'};
+        state.pantry[it.foodId].qty=Number(state.pantry[it.foodId].qty||0)+it.toBuy;
+        state.spent=Math.round((Number(state.spent)+it.cost)*100)/100;
       }
-      save();
-      renderSpesa();
-      renderHome();
+      it.checked=!it.checked;save();renderSpesa();renderHome();
     }
 
     // ===================== DIARIO =====================
@@ -1916,7 +1950,7 @@ async function suggestWorldFoods(q){
       if (!state.targets.kcal) state.targets.kcal=2300;
       // register SW
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js?v=11').catch(()=>{});
+        navigator.serviceWorker.register('./sw.js?v=12').catch(()=>{});
       }
       renderHome();
       // work day chips initial

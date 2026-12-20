@@ -54,3 +54,19 @@ Fonti e condizioni del database: FONTI_CATALOGO_MONDO.txt. Dati di etichetta non
 
 AGGIORNAMENTO FILE DA MASSIMO 5 MB
 Il vecchio ZIP contiene alcuni blocchi più grandi: usa soltanto questo nuovo pacchetto. Carica i file estratti nella radice di GitHub, in piccoli gruppi, senza cancellare quelli già esistenti. I vecchi blocchi non più elencati nel nuovo world-meta.js non vengono utilizzati. Non caricare lo ZIP stesso e non decomprimere i file .gz. Il catalogo è invariato.
+
+PIANIFICATORE SPESA 7 GIORNI (v12)
+Spesa > Aggiungi spesa: budget totale, supermercato, strumenti di cucina,
+preferenze e alimenti da evitare. Il planner considera il diario separatamente,
+le impostazioni dei giorni, i target già impostati e la dispensa se selezionata.
+I pesi alimentari sono edibili: pasta/riso a crudo, legumi in scatola sgocciolati,
+frutta al netto degli scarti. Acquisto arrotondato a confezioni intere.
+I prezzi sono automaticamente stimati, non listini reali né offerte correnti.
+Indice delle insegne: Altroconsumo Inchieste, settembre 2026, spesa con i
+prodotti più economici (124 categorie). https://www.altroconsumo.it/alimentazione/fare-la-spesa/news/indagine-supermercati-convenienti-2026
+I prezzi-base sono ipotesi GROVIA per confezioni generiche; l'indice viene
+applicato all'intero carrello, non misura il singolo alimento. Il modello non
+conosce assortimento, punto vendita, promozioni o disponibilità in tempo reale.
+Non occorre inserire prezzi manualmente; non ci sono API esterne o costi.
+Un budget impossibile non modifica il menu. Le stime non sono una dieta
+personalizzata e non certificano la sicurezza degli allergeni. 
