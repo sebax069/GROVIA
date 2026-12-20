@@ -672,8 +672,8 @@
   <script src="world-meta.js"></script>
   <script src="local-foods.js"></script>
   <script src="jobs-catalog.js"></script>
-  <script src="jobs-work.js"></script>
-  <script src="extra-activities.js"></script>
+  <script src="jobs-work.js?v=11"></script>
+  <script src="extra-activities.js?v=11"></script>
   <script>
     // ===================== DATABASE ALIMENTI =====================
     const FOODS = [
@@ -1916,7 +1916,7 @@ async function suggestWorldFoods(q){
       if (!state.targets.kcal) state.targets.kcal=2300;
       // register SW
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(()=>{});
+        navigator.serviceWorker.register('./sw.js?v=11').catch(()=>{});
       }
       renderHome();
       // work day chips initial

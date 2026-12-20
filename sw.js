@@ -1,7 +1,7 @@
-const CACHE_NAME='grovia-v10-attivita';
+const CACHE_NAME='grovia-v11-attivita-cache';
 const WORLD_CACHE='grovia-world-v2';
-const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./catalogo.js','./local-foods.js','./world-meta.js','./world-worker.js','./jobs-catalog.js','./jobs-work.js','./extra-activities.js'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
+const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./catalogo.js','./local-foods.js','./world-meta.js','./world-worker.js','./jobs-catalog.js','./jobs-work.js?v=11','./extra-activities.js?v=11'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))));self.skipWaiting();});
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('grovia-')&&k!==CACHE_NAME&&k!==WORLD_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
