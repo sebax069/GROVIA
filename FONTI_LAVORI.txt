@@ -9,3 +9,8 @@ Stime MET orientative: 2024 Adult Compendium of Physical Activities, Occupation,
 Le associazioni tra codici ISCO, singole mansioni e MET sono euristiche GROVIA, non sono misure per tutte le professioni.
 Il MET approssima kcal/kg/ora. Calorie lorde del turno = peso × (MET attività × ore attive + 1,3 × ore di pausa). Extra = massimo tra zero e lordo meno fabbisogno senza lavoro pro-rata sulle ore di turno. Il modello non misura il dispendio individuale, non è uno strumento medico, non determina da solo l'apporto alimentare appropriato.
 Il fabbisogno manuale è un totale giornaliero comprensivo di lavoro. Nessun extra viene sommato a tale valore.
+
+Attività extra: 2024 Adult Compendium of Physical Activities, https://pacompendium.com/
+Le voci predefinite riportano il codice e il MET di ciascun riferimento per intensità. Per attività personalizzate le stime sono approssimazioni GROVIA.
+Riferimenti: https://pacompendium.com/walking/ , https://pacompendium.com/conditioning-exercise/ , https://pacompendium.com/bicycling/ , https://pacompendium.com/running/ , https://pacompendium.com/sports/ , https://pacompendium.com/home-activities/ , https://pacompendium.com/water-activities/ , https://pacompendium.com/volunteer-activities/.
+Stima lorda = MET × peso × durata in ore; extra = lordo meno fabbisogno base pro-rata. Per calorie manuali già attive non si sottrae il riposo. Il fabbisogno manuale resta un totale comprensivo di attività e lavoro. Il profilo di attività abituale deve escludere lavoro e attività registrate separatamente.

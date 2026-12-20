@@ -52,7 +52,7 @@ function dailyRequirement(idx=dayIndex()){
  const base=restTDEE(),w=dailyWorkEstimate(idx);
  if(state.requirementMode==='manual'&&Number(state.manualRequirement)>0)return Math.round(state.manualRequirement);
  if(base===null)return null;
- return base+(isWorkDay(idx)?(w?w.extra:Math.max(0,Number(state.workExtra)||0)):0);
+ return base+(isWorkDay(idx)?(w?w.extra:Math.max(0,Number(state.workExtra)||0)):0)+dayActivityExtra(idx);
 }
 function selectedWorkExtra(idx){
  if(!isWorkDay(idx)||state.requirementMode==='manual')return 0;
@@ -61,7 +61,7 @@ function selectedWorkExtra(idx){
  return state.workTargetMode==='add'?(w?w.extra:Math.max(0,Number(state.workExtra)||0)):
   state.workTargetMode==='legacy'&&!w?Math.max(0,Number(state.workExtra)||0):0;
 }
-function dayTargetKcal(idx=dayIndex()){return Number(state.targets.kcal)+selectedWorkExtra(idx);}
+function dayTargetKcal(idx=dayIndex()){return Number(state.targets.kcal)+selectedWorkExtra(idx)+(state.requirementMode!=='manual'&&state.workTargetMode==='add'?dayActivityExtra(idx):0);}
 let shiftDay=0,shiftDraft=defaultShift();
 function showJobMatches(){
  const list=document.getElementById('jobResults'),q=document.getElementById('jobSearch').value;list.replaceChildren();
@@ -104,7 +104,7 @@ function drawWorkDays(){
  const grid=document.getElementById('workDaysGrid');grid.replaceChildren();
  for(let i=0;i<7;i++){
   const b=document.createElement('button');b.type='button';b.className='day-chip'+(isWorkDay(i)?' active work':'');b.textContent=DAY_NAMES[i].slice(0,3);b.setAttribute('aria-pressed',String(isWorkDay(i)));
-  b.onclick=()=>{state.workDays=isWorkDay(i)?state.workDays.filter(x=>x!==i):[...state.workDays,i];save();drawWorkDays();renderRequirement();};
+  b.onclick=()=>{if(!isWorkDay(i)&&!activityTotalHoursValid(i,0,Number((state.workShifts||{})[i]?.hours)||0))return toast('Turno e attività extra superano 24 ore');state.workDays=isWorkDay(i)?state.workDays.filter(x=>x!==i):[...state.workDays,i];save();drawWorkDays();renderRequirement();};
   grid.append(b);
  }
  const list=document.getElementById('workWeekSummary');list.replaceChildren();
@@ -120,6 +120,7 @@ function saveShift(all=false){
  const s=readShift();if(!s.name)return toast('Seleziona una professione o inseriscila manualmente');
  if(!Number.isFinite(s.hours)||s.hours<=0||s.hours>24||!Number.isFinite(s.breakHours)||s.breakHours<0||s.breakHours>=s.hours)return toast('Verifica ore e pause');
  const days=all?state.workDays:[shiftDay];if(!days.length)return toast('Seleziona almeno un giorno lavorativo');
+ if(days.some(i=>!activityTotalHoursValid(i,0,s.hours)))return toast('Turno e attività extra superano 24 ore');
  state.workShifts=state.workShifts||{};for(const i of days){state.workShifts[i]={...s};if(!isWorkDay(i))state.workDays.push(i);}
  if(state.workTargetMode==='legacy')state.workTargetMode='fixed';
  save();drawWorkDays();renderRequirement();document.getElementById('workTargetMode').value=state.workTargetMode;
@@ -131,7 +132,7 @@ function renderRequirement(){
  document.getElementById('requirementResult').textContent=result===null?'Stima non disponibile: verifica il profilo adulto.':(m==='manual'?'Fabbisogno manuale':'Fabbisogno stimato oggi')+': '+result.toLocaleString('it-IT')+' kcal';
  document.getElementById('calcResult').textContent=base===null?'Stima automatica disponibile per adulti con profilo valido.':'Metabolismo basale stimato: '+Math.round(calcBMR())+' kcal · Giornata senza lavoro: '+base+' kcal';
  document.getElementById('manualRequirement').disabled=document.getElementById('requirementMode').value!=='manual';
- const home=document.getElementById('homeRequirement');if(home)home.textContent=result===null?'Fabbisogno non disponibile':(m==='manual'?'Fabbisogno impostato: ':'Fabbisogno stimato: ')+result+' kcal'+(w?' · Turno ≈ '+w.gross+' kcal totali':'');
+ const home=document.getElementById('homeRequirement');if(home)home.textContent=result===null?'Fabbisogno non disponibile':(m==='manual'?'Fabbisogno impostato: ':'Fabbisogno stimato: ')+result+' kcal'+(w?' · Turno ≈ '+w.gross+' kcal totali':'')+(dayActivityExtra()?' · Attività ≈ '+dayActivityExtra()+' kcal extra':'');
 }
 function saveRequirement(){
  const m=document.getElementById('requirementMode').value,v=Number(document.getElementById('manualRequirement').value);

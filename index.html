@@ -369,6 +369,7 @@
     .work-preview{background:var(--card2);border-radius:12px;padding:12px;font-size:.85rem;line-height:1.5;margin:10px 0}
     .work-actions{display:grid;gap:8px}
     .work-actions .btn{width:100%}
+    [hidden]{display:none!important}
     .work-note{font-size:.78rem;color:var(--muted);line-height:1.45;margin:8px 0}
   </style>
 </head>
@@ -505,7 +506,7 @@
           <div class="form-group"><label>Altezza (cm)</label><input type="number" id="profHeight" /></div>
           <div class="form-group"><label>Peso (kg)</label><input type="number" id="profWeight" step="0.1" /></div>
         </div>
-        <div class="form-group"><label>Attività fisica nei giorni senza lavoro</label>
+        <div class="form-group"><label>Attività abituale senza lavoro né attività extra registrate</label>
           <select id="profActivity">
             <option value="1.2">Sedentario</option>
             <option value="1.375">Leggero</option>
@@ -562,16 +563,30 @@
           <div class="work-actions"><button class="btn btn-primary" onclick="saveShift()">Salva turno per questo giorno</button><button class="btn btn-secondary" onclick="saveShift(true)">Copia sui giorni lavorativi selezionati</button></div>
         </div>
         <div class="form-group" style="margin-top:14px"><label for="workExtraKcal">Extra manuale nei giorni senza turno configurato (kcal)</label><input type="number" id="workExtraKcal" min="0" max="10000" value="300"/></div>
-        <div class="form-group"><label for="workTargetMode">Obiettivo alimentare</label><select id="workTargetMode"><option value="legacy">Impostazione precedente (extra manuale)</option><option value="fixed">Mantieni l'obiettivo impostato</option><option value="add">Aggiungi esplicitamente l'extra dei turni all'obiettivo</option></select></div>
+        <div class="form-group"><label for="workTargetMode">Obiettivo alimentare</label><select id="workTargetMode"><option value="legacy">Impostazione precedente (extra manuale)</option><option value="fixed">Mantieni l'obiettivo impostato</option><option value="add">Aggiungi esplicitamente gli extra di lavoro e attività all’obiettivo</option></select></div>
         <button class="btn btn-secondary" style="width:100%" onclick="saveWorkSettings()">Salva impostazioni lavoro</button>
         <div class="work-note">Stima orientativa, non misurazione. Non sommare calorie totali del turno al fabbisogno: include già il consumo di riposo. L'intensità va riferita alla media del turno, non ai momenti di massimo sforzo.</div>
         <div class="work-note">This service uses the ESCO classification of the European Commission. Catalogo adattato. <a style="color:var(--turquoise)" href="FONTI_LAVORI.txt">Fonti e metodo</a></div>
       </div>
       <div class="card">
+        <div class="card-title">Attività extra e sport</div>
+        <div class="work-note">Registra le attività oltre al lavoro e alle abitudini già comprese nel profilo. Puoi aggiungere più attività al giorno, anche nei giorni di riposo.</div>
+        <div class="form-group"><label for="extraDay">Giorno</label><select id="extraDay" onchange="resetExtraForm();renderExtraList()"></select></div>
+        <div id="extraList"></div><div class="work-preview" id="extraDaySummary"></div>
+        <div class="form-group"><label for="extraType">Attività</label><select id="extraType" onchange="updateExtraType()"></select></div>
+        <div class="form-group" id="extraCustomRow" hidden><label for="extraCustom">Nome attività personalizzata</label><input id="extraCustom" placeholder="Es. attività diversa" maxlength="100" oninput="updateExtraPreview()"/></div>
+        <div class="grid2"><div class="form-group"><label for="extraMinutes">Durata (minuti)</label><input id="extraMinutes" type="number" min="1" max="1440" step="1" oninput="updateExtraPreview()"/></div><div class="form-group"><label for="extraIntensity">Intensità</label><select id="extraIntensity" onchange="updateExtraPreview()"></select></div></div>
+        <div class="form-group"><label for="extraMode">Calorie bruciate</label><select id="extraMode" onchange="updateExtraPreview()"><option value="auto">Stima automatica</option><option value="manual">Inserimento manuale</option></select></div>
+        <div id="extraManualFields" hidden><div class="grid2"><div class="form-group"><label for="extraManualKcal">Calorie (kcal)</label><input type="number" id="extraManualKcal" min="0" max="20000" step="1" oninput="updateExtraPreview()"/></div><div class="form-group"><label for="extraKind">Tipo di calorie</label><select id="extraKind" onchange="updateExtraPreview()"><option value="gross">Totali (incluso riposo)</option><option value="extra">Attive / extra</option></select></div></div><div class="work-note">Se il dispositivo indica calorie attive, seleziona “Attive / extra”. Evita di inserire due volte la stessa attività.</div></div>
+        <div class="work-preview" id="extraPreview" aria-live="polite"></div>
+        <div class="work-actions"><button class="btn btn-primary" id="extraSave" onclick="saveExtraActivity()">Aggiungi attività</button><button class="btn btn-secondary" id="extraCancel" hidden onclick="resetExtraForm()">Annulla modifica</button></div>
+        <div class="work-note">Stime orientative: non registrare attività svolte nelle ore di lavoro o già conteggiate nel profilo. Durata e intensità devono riferirsi all’intera sessione.</div>
+      </div>
+      <div class="card">
         <div class="card-title">Fabbisogno giornaliero</div>
-        <div class="form-group"><label for="requirementMode">Metodo</label><select id="requirementMode" onchange="document.getElementById('manualRequirement').disabled=this.value!=='manual'"><option value="auto">Stima automatica (profilo + turno)</option><option value="manual">Inserimento manuale</option></select></div>
+        <div class="form-group"><label for="requirementMode">Metodo</label><select id="requirementMode" onchange="document.getElementById('manualRequirement').disabled=this.value!=='manual'"><option value="auto">Stima automatica (profilo + turno + attività)</option><option value="manual">Inserimento manuale</option></select></div>
         <div class="form-group"><label for="manualRequirement">Fabbisogno totale manuale (kcal/giorno)</label><input id="manualRequirement" type="number" min="1" max="20000" step="1" placeholder="Es. da una valutazione professionale"/></div>
-        <div class="work-note">Il valore manuale comprende già il lavoro, perciò non viene aggiunto un altro extra. È distinto dalle calorie-obiettivo del diario.</div>
+        <div class="work-note">Il valore manuale comprende già il lavoro e le attività extra, perciò non viene aggiunto un altro extra. È distinto dalle calorie-obiettivo del diario.</div>
         <button class="btn btn-primary" onclick="saveRequirement()">Salva fabbisogno</button>
         <div class="work-preview" id="requirementResult" aria-live="polite"></div>
       </div>
@@ -658,6 +673,7 @@
   <script src="local-foods.js"></script>
   <script src="jobs-catalog.js"></script>
   <script src="jobs-work.js"></script>
+  <script src="extra-activities.js"></script>
   <script>
     // ===================== DATABASE ALIMENTI =====================
     const FOODS = [
@@ -723,6 +739,7 @@
       workDays: [0,1,3], // indices 0=Lun ...
       workExtra: 300,
       workShifts: {},
+      extraActivities: {},
       requirementMode: "auto",
       manualRequirement: null,
       workTargetMode: "legacy",
@@ -822,7 +839,7 @@
       document.getElementById('homeTarget').textContent = target + ' kcal';
       document.getElementById('homeDayType').textContent = isWorkDay() ? 'Giorno di lavoro' : 'Giorno di riposo';
       const req=dailyRequirement(), work=dailyWorkEstimate();
-      document.getElementById('homeRequirement').textContent=req===null?'Fabbisogno automatico non disponibile':(state.requirementMode==='manual'?'Fabbisogno impostato: ':'Fabbisogno stimato: ')+req+' kcal'+(work?' · turno ≈ '+work.gross+' kcal totali':'');
+      document.getElementById('homeRequirement').textContent=req===null?'Fabbisogno automatico non disponibile':(state.requirementMode==='manual'?'Fabbisogno impostato: ':'Fabbisogno stimato: ')+req+' kcal'+(work?' · turno ≈ '+work.gross+' kcal totali':'')+(dayActivityExtra()?' · attività extra ≈ '+dayActivityExtra()+' kcal':'');
 
       const diary = state.diary[todayStr()] || [];
       let eaten = { kcal:0, p:0, c:0, f:0 };
@@ -1233,6 +1250,7 @@
       document.getElementById('setFat').value = state.targets.fat;
       document.getElementById('setBudget').value = state.budget;
       renderWorkSettings();
+      setupActivityOptions();
       document.getElementById('meals3').classList.toggle('active', state.mealCount===3);
       document.getElementById('meals5').classList.toggle('active', state.mealCount===5);
 
@@ -1676,7 +1694,7 @@ function processAI(raw){
 
  if(/fabbisogno|metabolismo|tdee|calorie.*lavoro|lavoro.*calorie/.test(t)){
  const req=dailyRequirement(),w=dailyWorkEstimate();
- return addBotMsg((req===null?'Stima non disponibile: verifica il profilo adulto.':(state.requirementMode==='manual'?'Fabbisogno inserito manualmente: ':'Fabbisogno stimato oggi: ')+req+' kcal.')+(w?' Turno configurato: circa '+w.gross+' kcal totali, di cui '+w.extra+' extra rispetto a una giornata senza lavoro.':' Nessun turno dettagliato per oggi.')+' È una stima orientativa, non un obiettivo alimentare. Modifica lavoro, ore e intensità in Altro.');
+ return addBotMsg((req===null?'Stima non disponibile: verifica il profilo adulto.':(state.requirementMode==='manual'?'Fabbisogno inserito manualmente: ':'Fabbisogno stimato oggi: ')+req+' kcal.')+(w?' Turno configurato: circa '+w.gross+' kcal totali, di cui '+w.extra+' extra rispetto a una giornata senza lavoro.':' Nessun turno dettagliato per oggi.')+(dayActivityExtra()?' Attività extra di oggi: circa '+dayActivityExtra()+' kcal attive.':'')+' È una stima orientativa, non un obiettivo alimentare. Modifica lavoro, ore, intensità e attività in Altro.');
  }
  if(/annulla ultimo|annulla l ultimo/.test(t)){
   const c=state.aiMealContext;if(!c)return addBotMsg('Nessuna registrazione recente da annullare.');
