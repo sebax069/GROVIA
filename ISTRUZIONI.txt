@@ -1,0 +1,43 @@
+GROVIA — aggiornamento catalogo e barra inferiore
+
+INSTALLAZIONE / AGGIORNAMENTO
+1. Nell'app attuale, Altro > Esporta backup (JSON). Conserva il file.
+2. Su iPhone, apri questo ZIP in File e decomprimilo.
+3. Nel repository GitHub già esistente, carica TUTTI i file della cartella estratta nella radice, sostituendo quelli omonimi. Non caricare lo ZIP come singolo file.
+4. Attendi che GitHub Pages completi la pubblicazione. Apri la stessa pagina in Safari e ricarica. Se vedi ancora la versione precedente, chiudi e riapri la PWA: il service worker usa la nuova cache.
+5. Se l'icona della Home resta quella vecchia, rimuovi il collegamento e aggiungilo nuovamente mediante Safari > Condividi > Aggiungi a Home. Non cancellare i dati senza backup.
+6. Il catalogo è salvato localmente: dopo il primo caricamento non richiede API, chiavi o abbonamenti. Il primo caricamento può richiedere qualche secondo.
+
+CATALOGO
+8.486 voci totali, di cui 8.346 descrizioni USDA SR28 distinte con energia, proteine, carboidrati e grassi per 100 g; 140 voci locali, incluse voci preesistenti e varianti familiari. Alcune voci locali si sovrappongono a referenze USDA. Il catalogo USDA conserva i nomi originali inglesi; la ricerca supporta un vocabolario italiano e l'assistente riconosce le denominazioni complete e i sinonimi inclusi. Prodotti locali italiani e rumeni hanno valori generici stimati. Porzioni e prezzi sono indicativi; verifica le etichette dei prodotti quando disponibili.
+
+Fonte USDA National Nutrient Database for Standard Reference, Release 28 (2015).
+Documentazione: https://www.ars.usda.gov/ARSUserFiles/80400525/Data/SR/sr28/sr28_doc.pdf
+Copia dati consultata: https://github.com/maxsu/USDA-SR28 (FOOD_DES, NUT_DATA, WEIGHT, FD_GROUP).
+Dati nutrizionali USDA riferiti a 100 g di parte edibile; i carboidrati comprendono le fibre secondo la definizione SR28. Pesi delle porzioni ricavati da misure domestiche ove opportuno, altrimenti stime per categoria. Le voci locali non sono misurazioni di laboratorio.
+
+ESEMPI ASSISTENTE (offline, basato su regole)
+- Stamattina ho mangiato un cornetto integrale alle mele.
+- Colazione: cornetto e mele.
+- A pranzo ho mangiato tre uova e 150 grammi di Kaiser.
+- Ho mangiato 200 g di pollo e 100 g di riso cotto.
+- Cena 250 g di pasta col tonno.
+- Erano 100 grammi (correzione dell'ultimo singolo alimento).
+- Annulla ultimo.
+- Quante calorie ho mangiato oggi?
+- Ho comprato 500 g di pasta e 200 g di pollo.
+- Ho 60 euro per questa settimana.
+
+Quando non indica un peso, usa porzioni indicative. Quando una parte della frase non è riconosciuta, non registra il pasto parzialmente: chiede di riformularlo. Per le voci più specifiche, cerca nel Diario con parole italiane o inglesi e scegli il risultato. L'assistente non è un modello linguistico come ChatGPT e non comprende tutte le frasi possibili. Puoi usare la dettatura della tastiera iPhone; la disponibilità offline della dettatura dipende dal dispositivo e dalle impostazioni.
+
+Le funzioni preesistenti (menu settimanale, archivio, diario, spesa, dispensa, profilo, backup) sono conservate. La barra inferiore è più compatta. L'icona originale è inalterata.
+Non usare le stime dell'app come prescrizioni mediche o nutrizionali personalizzate.
+
+AGGIORNAMENTO: ALLERGIE, INTOLLERANZE E ALTRE ESIGENZE
+In Altro > Allergie, intolleranze e altre esigenze trovi 51 opzioni selezionabili:
+14 categorie di allergeni dell'UE, 16 sensibilità/intolleranze riferite e 21 altre esigenze o condizioni, con campo libero per indicare altri alimenti/sostanze (separati da virgola).
+Le selezioni vengono conservate in localStorage e nel backup JSON.
+Menu nuovo: per le restrizioni semplici vengono escluse corrispondenze note e selezionati ingredienti semplici. Se non ci sono alternative sufficienti o la restrizione richiede una valutazione individuale (ad es. condizione metabolica, FODMAP o voce personalizzata), il generatore non modifica il menu. I menu già esistenti non vengono cancellati: mostrano avvisi. Diario, ricerca, lista spesa, Home e assistente mostrano possibili incompatibilità.
+Il catalogo USDA contiene valori nutrizionali, non liste complete degli ingredienti né dichiarazioni di allergeni. I confronti sono euristici, non esaustivi: una voce senza segnalazione non è una conferma di sicurezza. Verifica sempre ingredienti, etichette, preparazione e contaminazione incrociata, soprattutto in caso di allergia. L'app non diagnostica intolleranze e non sostituisce un piano concordato con medico/dietista.
+Riferimenti: https://food.ec.europa.eu/food-safety/campaign-2026/allergies_en
+https://www.nhs.uk/conditions/food-intolerance/
