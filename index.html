@@ -337,6 +337,29 @@
     .restriction-choice{display:flex;align-items:flex-start;gap:7px;line-height:1.3;font-size:.82rem;color:var(--text);min-height:32px;padding:5px 2px}
     .restriction-choice input{width:17px;height:17px;padding:0;flex-shrink:0;accent-color:var(--turquoise)}
     .restriction-warning{color:#fdba74;font-size:.73rem;line-height:1.4;margin:3px 0 5px}
+
+    .manual-meal-modal{padding:14px;max-height:calc(90dvh - var(--safe-top) - var(--safe-bottom))}
+    .manual-picker{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:12px}
+    .manual-picker #addFoodId{height:104px}
+    .manual-picker #addFoodIdInfo{margin:5px 0}
+    .manual-search-row{display:flex;align-items:center;gap:6px}
+    .manual-search-row input{min-width:0;flex:1}
+    .manual-search-row button{min-height:40px;padding:8px}
+    .manual-add-row{display:flex;align-items:end;gap:8px;margin-top:8px}
+    .manual-add-row>div{flex:1;min-width:0}
+    .manual-add-row .btn{flex:1.55;min-height:44px;font-size:.81rem;padding:10px 6px}
+    .manual-draft-title{margin:6px 0 8px}
+    .manual-draft-item{display:grid;grid-template-columns:minmax(0,1fr) 76px 34px;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:6px}
+    .manual-draft-name{font-size:.83rem;overflow-wrap:anywhere;line-height:1.35}
+    .manual-draft-quantity{display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted)}
+    .manual-draft-quantity input{min-width:0;padding:7px 4px;font-size:1rem}
+    .manual-draft-item .btn{padding:5px;min-height:34px}
+    .manual-draft-item .restriction-warning{grid-column:1/-1}
+    .manual-draft-empty{font-size:.8rem;color:var(--muted);padding:10px 2px}
+    .manual-total{border-top:1px solid var(--border);padding:8px 0;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .manual-draft-actions{position:sticky;bottom:-14px;background:var(--card);display:flex;gap:8px;padding:8px 0;z-index:2}
+    .manual-draft-actions .btn-primary{flex:1}
+    .manual-draft-actions .btn:disabled{opacity:.42;cursor:not-allowed}
   </style>
 </head>
 <body>
@@ -548,6 +571,13 @@
       </div>
 
       <div class="card">
+        <div class="card-title">Catalogo mondiale offline</div>
+        <div class="stat-label" id="worldCatalogTotal"></div>
+        <div class="stat-label" id="worldOfflineStatus" style="margin:8px 0"></div>
+        <button class="btn btn-primary" id="worldOfflineButton" onclick="prepareWorldOffline()">Scarica catalogo completo offline</button>
+        <div class="stat-label" style="margin-top:8px">Richiede circa 175 MB di spazio e una connessione iniziale. I blocchi sono inclusi nei file del sito, senza API esterne.</div>
+      </div>
+      <div class="card">
         <div class="card-title">Dati</div>
         <button class="btn btn-ghost" style="width:100%;margin-bottom:8px" onclick="exportData()">Esporta backup (JSON)</button>
         <button class="btn btn-ghost" style="width:100%;margin-bottom:8px" onclick="importData()">Importa backup</button>
@@ -591,6 +621,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="catalogo.js"></script>
+  <script src="world-meta.js"></script>
   <script src="local-foods.js"></script>
   <script>
     // ===================== DATABASE ALIMENTI =====================
@@ -666,7 +697,8 @@
       weightLog: [],
       shopping: [],
       aiHistory: [],
-      restrictions:{selected:[],custom:[]}
+      restrictions:{selected:[],custom:[]},
+      worldFoods:{}
     };
 
     function todayStr() {
@@ -691,6 +723,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           state = Object.assign(state, parsed);
+          hydrateWorldFoods();
         }
       } catch(e) {}
     }
@@ -1046,44 +1079,120 @@
       renderDiario();
       renderHome();
     }
+    // Manual meal draft: no diary changes until the whole batch is saved.
+    let manualMealDraft=[];
     function openAddFoodModal() {
-      
+      manualMealDraft=[];
+      const planned=state.mealCount===3?MEAL_NAMES_3:MEAL_NAMES_5;
+      const mealOptions=[...new Set([...planned,'Colazione','Spuntino mattutino','Pranzo','Merenda','Cena','Altro'])];
       document.getElementById('modalContent').innerHTML = `
         <h3>Aggiungi al diario</h3>
-        <div class="form-group"><label>Pasto</label>
-          <select id="addMealName"><option>Colazione</option><option>Spuntino</option><option>Pranzo</option><option>Merenda</option><option>Cena</option><option>Altro</option></select>
+        <div class="form-group"><label for="addMealName">Pasto</label>
+          <select id="addMealName">${mealOptions.map(m=>'<option>'+htmlSafe(m)+'</option>').join('')}</select>
         </div>
-        <div class="form-group">${foodSearchUI("addFoodId","addGrams")}</div>
-        <div class="form-group"><label>Quantità (g)</label><input type="number" id="addGrams" value="100" /></div>
-        <button class="btn btn-primary" onclick="confirmAddFood()">Aggiungi</button>
-        <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Annulla</button>
+        <div class="manual-picker">
+          <label for="addFoodIdQuery">Cerca alimento (${catalogTotal().toLocaleString('it-IT')} voci)</label>
+          <div class="manual-search-row"><input id="addFoodIdQuery" type="search" placeholder="Es. pane, tonno, mela" autocomplete="off" oninput="refreshManualFoodSearch()"><button type="button" class="btn btn-ghost btn-sm" onclick="clearManualSelection()" aria-label="Svuota selezione">✕</button></div>
+          <select id="addFoodId" aria-label="Risultati alimenti" size="4" onchange="pickManualFood()"></select>
+          <div class="stat-label" id="addFoodIdInfo"></div><div class="stat-label" id="addFoodIdWorldStatus"></div>
+          <div class="manual-add-row">
+            <div><label for="addGrams">Quantità (g)</label><input id="addGrams" type="number" min="0.1" step="any" inputmode="decimal" placeholder="Grammi"></div>
+            <button type="button" class="btn btn-secondary" onclick="addFoodToDraft()">+ Aggiungi alla lista</button>
+          </div>
+        </div>
+        <div class="row manual-draft-title"><b>Alimenti del pasto</b><span id="manualDraftCount" class="stat-label"></span></div>
+        <div id="manualDraftList" aria-live="polite"></div>
+        <div id="manualDraftTotals" aria-live="polite"></div>
+        <div class="manual-draft-actions">
+          <button type="button" class="btn btn-primary" id="manualSaveButton" onclick="confirmAddFood()" disabled>Salva pasto</button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Annulla</button>
+        </div>
       `;
       document.getElementById('modalBg').classList.add('open');
-      refreshFoodSearch('addFoodId','addGrams');
+      document.getElementById('modalContent').classList.add('manual-meal-modal');
+      document.getElementById('addMealName').value=dateMeal('').meal;
+      refreshManualFoodSearch();renderManualDraft();
     }
-    function confirmAddFood() {
-      const foodId = document.getElementById('addFoodId').value;
-      const grams = parseFloat(document.getElementById('addGrams').value) || 0;
-      const meal = document.getElementById('addMealName').value;
-      const m = macrosOf(foodId, grams);
-      const f = foodById(foodId);
-      if(!f || grams<=0) return toast('Scegli un alimento e una quantità valida');
-      if (!state.diary[todayStr()]) state.diary[todayStr()] = [];
-      state.diary[todayStr()].push({
-        meal, text: f.name + ' ' + grams + 'g', foodId, grams, ...m
-      });
-      syncActualMeal(todayStr(),meal);
-      save();
+    function refreshManualFoodSearch(){
+      const query=document.getElementById('addFoodIdQuery').value.trim(),el=document.getElementById('addFoodId');
+      const list=searchFoods(query,query?22:65);
+      el.innerHTML=list.map(f=>'<option value="'+f.id+'">'+htmlSafe(f.name)+(f.source==='USDA SR28'?' · USDA':'')+'</option>').join('');
+      el.selectedIndex=query&&list.length?0:-1;
+      if(!query||!list.length)el.value='';
+      pickManualFood();
+      updateWorldPicker('addFoodId','addGrams',query,list,true);
+    }
+    function clearManualSelection(){
+      document.getElementById('addFoodIdQuery').value='';
+      refreshManualFoodSearch();
+    }
+    function pickManualFood(){
+      const id=document.getElementById('addFoodId').value;
+      if(!foodById(id)){
+        document.getElementById('addGrams').value='';
+        document.getElementById('addFoodIdInfo').textContent=document.getElementById('addFoodIdQuery').value.trim()?'Nessun alimento selezionato':'Cerca o seleziona un alimento.';
+        return;
+      }
+      pickFoodPortion('addFoodId','addGrams');
+    }
+    function addFoodToDraft(){
+      const foodId=document.getElementById('addFoodId').value;
+      const grams=Number(document.getElementById('addGrams').value);
+      if(!foodById(foodId)||!Number.isFinite(grams)||grams<=0)return toast('Seleziona un alimento e inserisci una quantità valida.');
+      manualMealDraft.push({foodId,grams});
+      document.getElementById('addFoodIdQuery').value='';
+      refreshManualFoodSearch();
+      renderManualDraft();
+    }
+    function removeDraftFood(i){
+      if(i<0||i>=manualMealDraft.length)return;
+      manualMealDraft.splice(i,1);renderManualDraft();
+    }
+    function changeDraftQuantity(i,value){
+      if(!manualMealDraft[i])return;
+      const grams=Number(value);
+      if(!Number.isFinite(grams)||grams<=0){toast('Inserisci una quantità maggiore di zero.');renderManualDraft();return;}
+      manualMealDraft[i].grams=grams;renderManualDraft();
+    }
+    function manualDraftSummary(){
+      return manualMealDraft.reduce((total,row)=>{
+        const m=macrosOf(row.foodId,row.grams);
+        return {kcal:total.kcal+m.kcal,p:total.p+m.p,c:total.c+m.c,f:total.f+m.f};
+      },{kcal:0,p:0,c:0,f:0});
+    }
+    function renderManualDraft(){
+      const total=manualDraftSummary(),count=manualMealDraft.length;
+      document.getElementById('manualDraftCount').textContent=count===1?'1 alimento':count+' alimenti';
+      document.getElementById('manualDraftList').innerHTML=count?manualMealDraft.map((row,i)=>{
+        const f=foodById(row.foodId),m=macrosOf(row.foodId,row.grams);
+        return '<div class="manual-draft-item"><div class="manual-draft-name"><strong>'+htmlSafe(f.name)+'</strong><div class="stat-label">'+m.kcal+' kcal · P '+m.p+' g</div></div><div class="manual-draft-quantity"><input type="number" min="0.1" step="any" inputmode="decimal" aria-label="Grammi di '+htmlSafe(f.name)+'" value="'+row.grams+'" onchange="changeDraftQuantity('+i+',this.value)"><span>g</span></div><button type="button" class="btn btn-ghost btn-sm" aria-label="Rimuovi '+htmlSafe(f.name)+'" onclick="removeDraftFood('+i+')">✕</button>'+restrictionHtml(f)+'</div>';
+      }).join(''):'<div class="manual-draft-empty">Aggiungi uno o più alimenti alla lista prima di salvare.</div>';
+      document.getElementById('manualDraftTotals').innerHTML=count?'<div class="manual-total"><b>'+Math.round(total.kcal)+' kcal</b><div class="macro-pills"><span class="pill prot">P '+total.p.toFixed(1)+' g</span><span class="pill carb">C '+total.c.toFixed(1)+' g</span><span class="pill fat">G '+total.f.toFixed(1)+' g</span></div></div>':'';
+      const button=document.getElementById('manualSaveButton');
+      button.disabled=!count;button.textContent=count?'Salva '+count+(count===1?' alimento':' alimenti'):'Salva pasto';
+    }
+    function confirmAddFood(){
+      const meal=document.getElementById('addMealName').value;
+      if(!meal||!manualMealDraft.length)return toast('Aggiungi almeno un alimento.');
+      if(manualMealDraft.some(row=>!foodById(row.foodId)||!Number.isFinite(row.grams)||row.grams<=0))return toast('Controlla le quantità del pasto.');
+      // A selected but unqueued food is never silently discarded.
+      if(foodById(document.getElementById('addFoodId').value))return toast('Aggiungi prima l’alimento selezionato alla lista oppure premi ✕ accanto alla ricerca.');
+      const matches=manualMealDraft.map(row=>({f:foodById(row.foodId),grams:row.grams,estimated:false}));
+      const count=matches.length;
+      recordLocalFoods(matches,todayStr(),meal);
       closeModal();
-      renderDiario();
-      renderHome();
-      toast(activeRestrictions()?'Registrato. Verifica gli avvisi nel diario.':'Aggiunto al diario');
+      toast(count+(count===1?' alimento registrato':' alimenti registrati')+(activeRestrictions()?'. Verifica gli avvisi nel diario.':'.'));
     }
-    function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+    function closeModal() {
+      manualMealDraft=[];
+      document.getElementById('modalContent').classList.remove('manual-meal-modal');
+      document.getElementById('modalBg').classList.remove('open');
+    }
 
     // ===================== ALTRO / PROFILE =====================
     function renderAltro() {
       renderRestrictionSettings();
+      document.getElementById('worldCatalogTotal').textContent=catalogTotal().toLocaleString('it-IT')+' voci';showWorldOfflineStatus();
       const p = state.profile;
       document.getElementById('profAge').value = p.age;
       document.getElementById('profSex').value = p.sex;
@@ -1188,6 +1297,7 @@
       const id = document.getElementById('pantryFood').value;
       const qty = +document.getElementById('pantryQty').value || 0;
       if(!foodById(id)||qty<=0)return toast('Scegli un alimento e una quantità valida');
+      rememberWorldFood(id);
       state.pantry[id] = state.pantry[id] || { qty:0 };
       state.pantry[id].qty += qty;
       rebuildShoppingList();
@@ -1230,6 +1340,7 @@
         reader.onload = () => {
           try {
             state = Object.assign(state, JSON.parse(reader.result));
+            hydrateWorldFoods();
             save();
             toast('Backup importato');
             showScreen('home');
@@ -1477,17 +1588,18 @@ function searchFoods(q,limit=65){
  return result.sort((a,b)=>b[0]-a[0]).slice(0,limit).map(x=>x[1]);
 }
 function htmlSafe(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function foodSearchUI(id,quantity){return '<label>Cerca alimento ('+FOODS.length+' voci)</label><input id="'+id+'Query" placeholder="Es. cornetto, tonno, pizza" oninput="refreshFoodSearch(\''+id+'\',\''+quantity+'\')"><select id="'+id+'" size="5" onchange="pickFoodPortion(\''+id+'\',\''+quantity+'\')"></select><div class="stat-label" id="'+id+'Info"></div>'}
+function foodSearchUI(id,quantity){return '<label>Cerca alimento ('+catalogTotal().toLocaleString('it-IT')+' voci)</label><input id="'+id+'Query" placeholder="Es. cornetto, tonno, pizza" oninput="refreshFoodSearch(\''+id+'\',\''+quantity+'\')"><select id="'+id+'" size="5" onchange="pickFoodPortion(\''+id+'\',\''+quantity+'\')"></select><div class="stat-label" id="'+id+'Info"></div><div class="stat-label" id="'+id+'WorldStatus"></div>'}
 function refreshFoodSearch(id,qty){
- let q=document.getElementById(id+'Query').value, found=searchFoods(q);
+ let q=document.getElementById(id+'Query').value.trim(), found=searchFoods(q,q?22:65);
  let el=document.getElementById(id);el.innerHTML=found.map(f=>'<option value="'+f.id+'">'+htmlSafe(f.name)+(f.source==='USDA SR28'?' · USDA':'')+'</option>').join('');
  if(found.length)el.selectedIndex=0;
  pickFoodPortion(id,qty);
+ updateWorldPicker(id,qty,q,found,false);
 }
 function pickFoodPortion(id,qty){
  const f=FOOD_MAP.get(document.getElementById(id).value), info=document.getElementById(id+'Info');
  if(!f){info.textContent='Nessun risultato. Prova un altro termine.';return}
- info.textContent=f.kcal+' kcal / 100 g · '+f.source+(f.category?' · '+f.category:'')+' · porzione indicativa '+f.portion+' g'+(activeRestrictions()?' · '+restrictionText(f):'');
+ info.textContent=f.kcal+' kcal / 100 g · '+f.source+(f.category?' · '+f.category:'')+' · porzione indicativa '+f.portion+' g'+(f.barcode?' · codice '+f.barcode:'')+(f.world?' · prezzo non verificato':'')+(activeRestrictions()?' · '+restrictionText(f):'');
  if(qty)document.getElementById(qty).value=f.portion;
 }
 const NUMBER_WORDS={un:1,uno:1,una:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,undici:11,dodici:12,tredici:13,quattordici:14,quindici:15,sedici:16,venti:20,mezzo:0.5,mezza:0.5};
@@ -1549,6 +1661,7 @@ function syncActualMeal(key,meal){
 function recordLocalFoods(matches,key,meal,replace=false){
  let entries=state.diary[key]||[];
  if(replace)entries=entries.filter(x=>x.meal!==meal);
+ matches.forEach(m=>rememberWorldFood(m.f.id));
  const added=matches.map(m=>({meal,foodId:m.f.id,grams:m.grams,text:m.f.name+' '+m.grams+' g'+(m.estimated?' (stima)':''),estimated:m.estimated,...macrosOf(m.f.id,m.grams)}));
  state.diary[key]=entries.concat(added);
  state.aiMealContext={key,meal,lastIds:added.map(x=>x.foodId)};
@@ -1557,6 +1670,7 @@ function recordLocalFoods(matches,key,meal,replace=false){
 }
 function processAI(raw){
  const t=normFood(raw),{key,meal}=dateMeal(t);
+ if(/^(cerca prodotto|cerca nel catalogo|trova prodotto)\b/.test(t)){const q=t.replace(/^(cerca prodotto|cerca nel catalogo|trova prodotto)\s*/, '');if(q.length>1){addBotMsg('Cerco nel catalogo mondiale…');suggestWorldFoods(q);return;}return addBotMsg('Scrivi nome, marca o codice a barre.');}
  if(/^(mostra|elenca|quali sono|vedi).*(intolleranze|allergie|restrizioni)/.test(t))return addBotMsg(activeRestrictions()?'Restrizioni salvate: '+restrictionNames().join(', ')+'. Modificale in Altro.':'Non ci sono restrizioni salvate. Puoi indicarle in Altro.');
  if(/^(imposta|aggiungi|registra|salva).*(intolleranza|allergia|restrizione)/.test(t))return addBotMsg('Apri Altro > Allergie, intolleranze e altre esigenze. Seleziona le restrizioni già note e salvale; puoi aggiungere anche una voce personalizzata.');
 
@@ -1589,7 +1703,7 @@ function processAI(raw){
  if(/budget|euro|lista della spesa|cosa devo comprare|giorni di lavoro|\blavoro\b|\b[35] pasti\b|cinque pasti|tre pasti|menu settimanale|genera.*menu|crea.*menu/.test(t))return legacyAI(raw);
  if(/dispensa|ho comprato|ho gia/.test(t)){
   if(!matches.length)return addBotMsg('Indica gli alimenti che hai in dispensa.');
-  for(const m of matches){state.pantry[m.f.id]=state.pantry[m.f.id]||{qty:0};state.pantry[m.f.id].qty+=m.grams}
+  for(const m of matches){rememberWorldFood(m.f.id);state.pantry[m.f.id]=state.pantry[m.f.id]||{qty:0};state.pantry[m.f.id].qty+=m.grams}
   rebuildShoppingList();save();renderHome();renderSpesa();return addBotMsg('In dispensa: '+matches.map(m=>m.f.name+' '+m.grams+' g'+(m.estimated?' (stima)':'')).join(', '));
  }
  if(matches.length&&!query){
@@ -1597,7 +1711,7 @@ function processAI(raw){
   const added=recordLocalFoods(matches,key,meal,/sostituisci|correggi|invece/.test(t));
   return addBotMsg('Registrato '+meal+' ('+key+'): '+added.map(e=>e.text).join(', ')+'. Totale indicativo: '+added.reduce((s,e)=>s+e.kcal,0)+' kcal. Puoi correggere le quantità o dire «annulla ultimo».'+assistantRestrictionWarning(matches.map(m=>m.f)));
  }
- if(/mangiato|colazione|pranzo|cena|merenda|aggiungi/.test(t))return addBotMsg('Non ho trovato un alimento nel catalogo. Cerca nel Diario oppure prova un nome più specifico. Nessun dato registrato.');
+ if(/mangiato|colazione|pranzo|cena|merenda|aggiungi/.test(t)){addBotMsg('Nessun alimento registrato. Cerco possibili prodotti commerciali; puoi scegliere il prodotto esatto nel Diario.');if(parsed.unknown.length)suggestWorldFoods(parsed.unknown.join(' '));return;}
  return legacyAI(raw);
 }
 
@@ -1686,10 +1800,98 @@ function assistantRestrictionWarning(foods){
  return '\n'+(flagged.length?'⚠ Possibile incompatibilità: '+flagged.map(f=>f.name+' ('+f.hits.join(', ')+')').join('; ')+'. ':'⚠ Nessuna corrispondenza evidente, ma ingredienti non verificati. ')+'Verifica ingredienti e possibili tracce: GROVIA non certifica l’assenza di allergeni.';
 }
 
+// World catalog uses lazy static shards, local worker and saved item snapshots.
+let worldWorker=null,worldSeq=0,worldPending=null,worldSearchTimer=null;
+function catalogTotal(){return FOODS.length+(typeof WORLD_META!=='undefined'?WORLD_META.count:0)}
+function worldFoodFromRow(row){
+ const [id,name,brand,barcode,kcal,p,c,f,portion]=row;
+ if(!id||!name||![kcal,p,c,f,portion].every(Number.isFinite))return null;
+ const display=(brand?name+' — '+brand:name).replace(/</g,'‹').replace(/>/g,'›');
+ return {id,name:display,kcal,p,c,f,portion,price:8,unit:'kg',state:'pronto',source:id.startsWith('off_')?'Open Food Facts':'USDA FDC',barcode,brand,aliases:[],world:true};
+}
+function registerWorldResult(row){
+ const f=worldFoodFromRow(row);if(!f)return null;
+ const old=FOOD_MAP.get(f.id);if(old)return old;
+ FOOD_MAP.set(f.id,f);
+ // Exact branded name only: never associate a generic product name to an arbitrary brand.
+ if(f.brand)addPhrase(f.name,f);
+ if(f.barcode)addPhrase(f.barcode,f);
+ return f;
+}
+function rememberWorldFood(id){
+ const f=FOOD_MAP.get(id);if(f&&f.world){state.worldFoods=state.worldFoods||{};state.worldFoods[id]=f}
+}
+function hydrateWorldFoods(){
+ for(const f of Object.values(state.worldFoods||{})){
+  if(!f||!f.world||typeof f.id!=='string'||typeof f.name!=='string')continue;
+  f.name=f.name.replace(/</g,'‹').replace(/>/g,'›');
+  FOOD_MAP.set(f.id,f);if(f.brand)addPhrase(f.name,f);if(f.barcode)addPhrase(f.barcode,f);
+ }
+}
+function queryWorld(query,limit=35){
+ if(typeof Worker==='undefined'||typeof WORLD_META==='undefined'||query.trim().length<2)return Promise.resolve({foods:[],unavailable:true});
+ if(worldPending){worldPending.resolve({foods:[],cancelled:true});worldPending=null}
+ return new Promise(resolve=>{
+  try{
+   if(!worldWorker){
+    worldWorker=new Worker('world-worker.js');
+    worldWorker.onmessage=e=>{if(!worldPending||e.data.id!==worldPending.id)return;const p=worldPending;worldPending=null;p.resolve({foods:(e.data.rows||[]).map(registerWorldResult).filter(Boolean),failed:e.data.failed,error:e.data.error})};
+    worldWorker.onerror=()=>{if(worldPending){worldPending.resolve({foods:[],unavailable:true});worldPending=null}worldWorker.terminate();worldWorker=null};
+   }
+   const id=++worldSeq;worldPending={id,resolve};worldWorker.postMessage({id,query,limit})
+  }catch{worldPending=null;resolve({foods:[],unavailable:true})}
+ });
+}
+function worldOptions(local,world){
+ const opt=f=>'<option value="'+htmlSafe(f.id)+'">'+htmlSafe(f.name)+(f.world?' · '+f.source:f.source==='USDA SR28'?' · USDA':'')+'</option>';
+ return (local.length?'<optgroup label="Alimenti generici">'+local.map(opt).join('')+'</optgroup>':'')+(world.length?'<optgroup label="Prodotti del catalogo mondiale">'+world.map(opt).join('')+'</optgroup>':'');
+}
+function updateWorldPicker(id,qty,query,local,manual){
+ clearTimeout(worldSearchTimer);
+ const searchStatus=document.getElementById(id+'WorldStatus');
+ if(query.trim().length<2){if(searchStatus)searchStatus.textContent='Cerca almeno due caratteri per esplorare il catalogo mondiale.';return}
+ if(searchStatus)searchStatus.textContent='Ricerca nel catalogo mondiale…';
+ worldSearchTimer=setTimeout(async()=>{
+  const results=await queryWorld(query,40);
+  const input=document.getElementById(id+'Query'),el=document.getElementById(id),status=document.getElementById(id+'WorldStatus');
+  if(!input||!el||!status||input.value.trim()!==query||results.cancelled)return;
+  const chosen=el.value,grams=document.getElementById(qty)?.value;
+  const unique=results.foods.filter(f=>!local.some(x=>x.id===f.id));
+  el.innerHTML=worldOptions(local,unique);
+  if(chosen&&[...local,...unique].some(f=>f.id===chosen)){el.value=chosen;if(qty&&grams!=null)document.getElementById(qty).value=grams}
+  else if(local.length||unique.length){el.selectedIndex=0;if(manual)pickManualFood();else pickFoodPortion(id,qty)}
+  status.textContent=results.unavailable||results.error||results.failed?'Alcuni blocchi non disponibili. Verifica di aver scaricato il catalogo offline.':unique.length?'Mostrati '+unique.length+' prodotti commerciali.':'Nessun prodotto commerciale corrispondente.';
+ },300);
+}
+async function prepareWorldOffline(){
+ const status=document.getElementById('worldOfflineStatus'),button=document.getElementById('worldOfflineButton');
+ if(typeof caches==='undefined'||typeof WORLD_META==='undefined'){status.textContent='Download offline non disponibile su questo dispositivo.';return}
+ button.disabled=true;
+ try{
+  const cache=await caches.open('grovia-world-v2');
+  const files=Object.values(WORLD_META.buckets).flat();let done=0;let missing=0;
+  for(const file of files){try{if(!await cache.match(file)){const response=await fetch(file);if(!response.ok)throw Error('HTTP '+response.status);await cache.put(file,response)}}catch{missing++}
+   done++;status.textContent='Catalogo offline: '+done+'/'+files.length+' blocchi';
+  }
+  status.textContent=missing?'Mancano '+missing+' blocchi. Riprova con il Wi-Fi.':'Catalogo mondiale disponibile offline su questo dispositivo.';
+ }catch{status.textContent='Spazio insufficiente o download non riuscito.'}
+ finally{button.disabled=false}
+}
+async function showWorldOfflineStatus(){
+ const status=document.getElementById('worldOfflineStatus');
+ if(!status||typeof caches==='undefined'||typeof WORLD_META==='undefined')return;
+ try{const c=await caches.open('grovia-world-v2');const total=Object.values(WORLD_META.buckets).flat().length,n=(await c.keys()).length;status.textContent=n===total?'Catalogo mondiale disponibile offline.':n+' di '+total+' blocchi salvati offline.'}catch{}
+}
+async function suggestWorldFoods(q){
+ const res=await queryWorld(q,5);
+ if(res.cancelled||!res.foods.length)return;
+ addBotMsg('Prodotti trovati nel catalogo mondiale:\n'+res.foods.map(f=>'• '+f.name+' — '+f.kcal+' kcal/100 g'+(f.barcode?' · codice '+f.barcode:'')).join('\n')+'\nPer evitare errori, seleziona il prodotto esatto nel Diario oppure scrivi il nome completo con marca e quantità.');
+}
+
     // ===================== INIT =====================
     function init() {
       load();
-      document.getElementById('catalogCount').textContent=FOODS.length+' alimenti e varianti · ricerca anche per parole italiane';
+      document.getElementById('catalogCount').textContent=catalogTotal().toLocaleString('it-IT')+' alimenti e prodotti · catalogo mondiale';
       if (!state.targets.kcal) {
         const sug = suggestTargets();
         state.targets = sug;
